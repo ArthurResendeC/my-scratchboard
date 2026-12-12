@@ -25,8 +25,10 @@ export class ScratchpadError extends Error {
   }
 }
 
+const DEFAULT_URL = "https://scratchpad.arthur-resende.com.br";
+
 function baseUrl() {
-  return getPreferenceValues<Preferences>().url.trim().replace(/\/+$/, "");
+  return (getPreferenceValues<Preferences>().url?.trim() || DEFAULT_URL).replace(/\/+$/, "");
 }
 
 // No X-Pad-Author: the person writes through Raycast, so the server records it as `human`.

@@ -51,10 +51,10 @@
     {
       "name": "url",
       "title": "URL do scratchpad",
-      "description": "Onde o servidor responde, ex.: http://127.0.0.1:7777",
+      "description": "Onde o servidor responde; troque por http://127.0.0.1:7777 para usar o local",
       "type": "textfield",
       "required": true,
-      "default": "http://127.0.0.1:7777"
+      "default": "https://scratchpad.arthur-resende.com.br"
     },
     {
       "name": "token",
