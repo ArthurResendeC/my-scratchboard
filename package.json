@@ -1,0 +1,88 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "my-scratchboard",
+  "title": "My Scratchboard",
+  "description": "Interact with your scratchpad through Raycast.",
+  "icon": "extension-icon.png",
+  "author": "arthurresendec",
+  "platforms": [
+    "Windows",
+    "macOS"
+  ],
+  "categories": [
+    "Documentation"
+  ],
+  "license": "MIT",
+  "commands": [
+    {
+      "name": "buscar-notas",
+      "title": "Buscar Notas",
+      "description": "Lista e busca notas; abre, renomeia ou apaga.",
+      "mode": "view"
+    },
+    {
+      "name": "criar-nota",
+      "title": "Criar Nota",
+      "description": "Cria uma nota com título, corpo e tags.",
+      "mode": "view"
+    },
+    {
+      "name": "buscas-salvas",
+      "title": "Buscas Salvas",
+      "description": "Abre as buscas salvas (views) do scratchpad.",
+      "mode": "view"
+    },
+    {
+      "name": "adicionar-rapido",
+      "title": "Adicionar Rápido",
+      "description": "Cria uma nota direto da barra do Raycast.",
+      "mode": "no-view",
+      "arguments": [
+        {
+          "name": "texto",
+          "placeholder": "Texto da nota",
+          "type": "text",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "preferences": [
+    {
+      "name": "url",
+      "title": "URL do scratchpad",
+      "description": "Onde o servidor responde, ex.: http://127.0.0.1:7777",
+      "type": "textfield",
+      "required": true,
+      "default": "http://127.0.0.1:7777"
+    },
+    {
+      "name": "token",
+      "title": "Token",
+      "description": "O PAD_TOKEN do servidor (obrigatório quando ele é público)",
+      "type": "password",
+      "required": false
+    }
+  ],
+  "tools": [],
+  "dependencies": {
+    "@raycast/api": "^2.16.2",
+    "@raycast/utils": "^2.2.7"
+  },
+  "devDependencies": {
+    "@raycast/eslint-config": "^2.2.0",
+    "@types/node": "26.6.5",
+    "@types/react": "19.3.0",
+    "eslint": "^10.13.0",
+    "prettier": "^3.9.10",
+    "typescript": "^6.0.3"
+  },
+  "scripts": {
+    "build": "ray build",
+    "dev": "ray develop",
+    "fix-lint": "ray lint --fix",
+    "lint": "ray lint",
+    "prepublishOnly": "echo \"\\n\\nIt seems like you are trying to publish the Raycast extension to npm.\\n\\nIf you did intend to publish it to npm, remove the \\`prepublishOnly\\` script and rerun \\`npm publish\\` again.\\nIf you wanted to publish it to the Raycast Store instead, use \\`npm run publish\\` instead.\\n\\n\" && exit 1",
+    "publish": "npx @raycast/api@latest publish"
+  }
+}

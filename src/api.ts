@@ -1,0 +1,115 @@
+import { getPreferenceValues } from "@raycast/api";
+
+// The fields of the scratchpad's Note (my-scratchpad: src/shared/domain.ts) this extension reads.
+export type Note = {
+  id: string;
+  title: string;
+  body: string;
+  tags: string[];
+  author: string;
+  created_at: string;
+  updated_at: string;
+  parent_id: string | null;
+  subpages: number;
+};
+
+export type NoteInput = { title?: string; body?: string; tags?: string[] };
+
+export class ScratchpadError extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+function baseUrl() {
+  return getPreferenceValues<Preferences>().url.trim().replace(/\/+$/, "");
+}
+
+// No X-Pad-Author: the person writes through Raycast, so the server records it as `human`.
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const { token } = getPreferenceValues<Preferences>();
+  const headers = new Headers(init.headers);
+  headers.set("accept", "application/json");
+  if (init.body) headers.set("content-type", "application/json");
+  if (token?.trim()) headers.set("authorization", `Bearer ${token.trim()}`);
+
+  let res: Response;
+  try {
+    res = await fetch(`${baseUrl()}${path}`, { ...init, headers });
+  } catch (cause) {
+    throw new ScratchpadError("unreachable", `Não consegui falar com ${baseUrl()}: ${String(cause)}`, 0);
+  }
+  if (!res.ok) {
+    const err = (await res.json().catch(() => null)) as { error?: string; message?: string } | null;
+    throw new ScratchpadError(err?.error ?? "http", err?.message ?? `HTTP ${res.status}`, res.status);
+  }
+  return (res.status === 204 ? undefined : await res.json()) as T;
+}
+
+export const noteUrl = (id: string) => `${baseUrl()}/notes?note=${encodeURIComponent(id)}`;
+
+export function listNotes(q: string, limit = 100) {
+  const params = new URLSearchParams({ limit: String(limit) });
+  if (q.trim()) params.set("q", q.trim());
+  return request<Note[]>(`/api/notes?${params}`);
+}
+
+export const createNote = (input: NoteInput) =>
+  request<Note>("/api/notes", { method: "POST", body: JSON.stringify(input) });
+
+// If-Match with the version the person saw, so a change made meanwhile elsewhere answers 412.
+export const renameNote = (note: Note, title: string) =>
+  request<Note>(`/api/notes/${encodeURIComponent(note.id)}`, {
+    method: "PATCH",
+    headers: { "if-match": note.updated_at },
+    body: JSON.stringify({ title }),
+  });
+
+export const deleteNote = (note: Note) =>
+  request<void>(`/api/notes/${encodeURIComponent(note.id)}`, {
+    method: "DELETE",
+    headers: { "if-match": note.updated_at },
+  });
+
+export const restoreNote = (id: string) =>
+  request<Note>(`/api/notes/${encodeURIComponent(id)}/restore`, { method: "POST" });
+
+export const listTags = () => request<{ tag: string; count: number }[]>("/api/tags");
+
+export function describeError(error: unknown): { title: string; message?: string } {
+  if (!(error instanceof ScratchpadError)) return { title: "Algo deu errado", message: String(error) };
+  if (error.status === 401) return { title: "Token inválido ou ausente", message: "Confira o token nas preferências" };
+  if (error.status === 412)
+    return { title: "A nota mudou desde que você a abriu", message: "Recarregue e tente de novo" };
+  if (error.code === "unreachable") return { title: "Servidor fora do ar", message: error.message };
+  return { title: error.message };
+}
+
+export const updateNote = (note: Note, patch: NoteInput) =>
+  request<Note>(`/api/notes/${encodeURIComponent(note.id)}`, {
+    method: "PATCH",
+    headers: { "if-match": note.updated_at },
+    body: JSON.stringify(patch),
+  });
+
+// The notes whose [[from]] links a rename would rewrite; empty when another note still has `from`.
+export const previewLinkRename = (id: string, from: string) =>
+  request<Note[]>(`/api/notes/${encodeURIComponent(id)}/links/rename?from=${encodeURIComponent(from)}`);
+
+// `note` as it is after the rename: its updated_at guards the rewrite.
+export const renameLinks = (note: Note, from: string) =>
+  request<Note[]>(`/api/notes/${encodeURIComponent(note.id)}/links/rename`, {
+    method: "POST",
+    headers: { "if-match": note.updated_at },
+    body: JSON.stringify({ from }),
+  });
+
+export type View = { id: string; name: string; query: string; layout: string | null };
+
+export const listViews = () => request<View[]>("/api/views");
+
+export const viewUrl = (view: View) => `${baseUrl()}/notes?view=${encodeURIComponent(view.name)}`;
