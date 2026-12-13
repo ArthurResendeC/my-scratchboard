@@ -1,19 +1,19 @@
 import { Action, ActionPanel, Icon, List } from "@raycast/api";
 import { usePromise } from "@raycast/utils";
 import { describeError, listViews, viewUrl } from "./api";
-import { NotesList } from "./buscar-notas";
+import { NotesList } from "./search-notes";
 
 export default function Command() {
   const { data, isLoading, error } = usePromise(listViews, [], {
-    failureToastOptions: { title: "Não consegui listar as buscas salvas" },
+    failureToastOptions: { title: "Could not list saved searches" },
   });
 
   return (
-    <List isLoading={isLoading} searchBarPlaceholder="Filtrar buscas salvas…">
+    <List isLoading={isLoading} searchBarPlaceholder="Filter saved searches…">
       <List.EmptyView
         icon={error ? Icon.Warning : Icon.MagnifyingGlass}
-        title={error ? describeError(error).title : "Nenhuma busca salva"}
-        description={error ? describeError(error).message : "Salve uma busca no app para ela aparecer aqui"}
+        title={error ? describeError(error).title : "No saved searches"}
+        description={error ? describeError(error).message : "Save a search in the app to see it here"}
       />
       {data?.map((view) => (
         <List.Item
@@ -24,11 +24,11 @@ export default function Command() {
           actions={
             <ActionPanel>
               <Action.Push
-                title="Ver Notas"
+                title="Show Notes"
                 icon={Icon.List}
                 target={<NotesList initialSearch={view.query} navigationTitle={view.name} />}
               />
-              <Action.OpenInBrowser title="Abrir No Navegador" url={viewUrl(view)} />
+              <Action.OpenInBrowser title="Open in Browser" url={viewUrl(view)} />
             </ActionPanel>
           }
         />

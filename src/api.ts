@@ -43,7 +43,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   try {
     res = await fetch(`${baseUrl()}${path}`, { ...init, headers });
   } catch (cause) {
-    throw new ScratchpadError("unreachable", `Não consegui falar com ${baseUrl()}: ${String(cause)}`, 0);
+    throw new ScratchpadError("unreachable", `Could not reach ${baseUrl()}: ${String(cause)}`, 0);
   }
   if (!res.ok) {
     const err = (await res.json().catch(() => null)) as { error?: string; message?: string } | null;
@@ -83,11 +83,10 @@ export const restoreNote = (id: string) =>
 export const listTags = () => request<{ tag: string; count: number }[]>("/api/tags");
 
 export function describeError(error: unknown): { title: string; message?: string } {
-  if (!(error instanceof ScratchpadError)) return { title: "Algo deu errado", message: String(error) };
-  if (error.status === 401) return { title: "Token inválido ou ausente", message: "Confira o token nas preferências" };
-  if (error.status === 412)
-    return { title: "A nota mudou desde que você a abriu", message: "Recarregue e tente de novo" };
-  if (error.code === "unreachable") return { title: "Servidor fora do ar", message: error.message };
+  if (!(error instanceof ScratchpadError)) return { title: "Something went wrong", message: String(error) };
+  if (error.status === 401) return { title: "Invalid or missing token", message: "Check the token in the preferences" };
+  if (error.status === 412) return { title: "The note changed since you opened it", message: "Reload and try again" };
+  if (error.code === "unreachable") return { title: "Server unavailable", message: error.message };
   return { title: error.message };
 }
 

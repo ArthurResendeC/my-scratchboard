@@ -15,8 +15,8 @@ import {
 import { usePromise } from "@raycast/utils";
 import { useState } from "react";
 import { deleteNote, describeError, listNotes, Note, noteUrl, renameNote, restoreNote, ScratchpadError } from "./api";
-import { CreateNoteForm } from "./criar-nota";
-import { EditNoteForm, offerLinkUpdate } from "./editar-nota";
+import { CreateNoteForm } from "./create-note";
+import { EditNoteForm, offerLinkUpdate } from "./edit-note";
 
 // `initialSearch` from a saved view: the list opens on its search, still editable.
 export function NotesList({
@@ -28,28 +28,28 @@ export function NotesList({
 }) {
   const [search, setSearch] = useState(initialSearch);
   const { data, isLoading, error, revalidate, mutate } = usePromise(listNotes, [search], {
-    failureToastOptions: { title: "Não consegui listar as notas" },
+    failureToastOptions: { title: "Could not list notes" },
   });
 
   async function remove(note: Note) {
     const confirmed = await confirmAlert({
-      title: `Apagar "${note.title || "Sem título"}"?`,
-      message: "Ela fica em Recently deleted por 30 dias.",
-      primaryAction: { title: "Apagar", style: Alert.ActionStyle.Destructive },
+      title: `Delete "${note.title || "Untitled"}"?`,
+      message: "It stays in Recently deleted for 30 days.",
+      primaryAction: { title: "Delete", style: Alert.ActionStyle.Destructive },
     });
     if (!confirmed) return;
-    const toast = await showToast({ style: Toast.Style.Animated, title: "Apagando…" });
+    const toast = await showToast({ style: Toast.Style.Animated, title: "Deleting…" });
     try {
       await mutate(deleteNote(note), {
         optimisticUpdate: (notes) => (notes ?? []).filter((n) => n.id !== note.id),
       });
       toast.style = Toast.Style.Success;
-      toast.title = "Nota apagada";
+      toast.title = "Note deleted";
       toast.primaryAction = {
-        title: "Desfazer",
+        title: "Undo",
         onAction: async () => {
           await restoreNote(note.id);
-          await showToast({ style: Toast.Style.Success, title: "Nota restaurada" });
+          await showToast({ style: Toast.Style.Success, title: "Note restored" });
           revalidate();
         },
       };
@@ -68,7 +68,7 @@ export function NotesList({
       filtering={false}
       throttle
       searchText={search}
-      searchBarPlaceholder="Buscar (aceita #tag, author:agent, in:página)…"
+      searchBarPlaceholder="Search (supports #tag, author:agent, in:page)…"
       onSearchTextChange={setSearch}
     >
       {error && !data?.length ? (
@@ -78,17 +78,17 @@ export function NotesList({
           description={describeError(error).message}
           actions={
             <ActionPanel>
-              {unauthorized ? null : <Action title="Tentar De Novo" icon={Icon.ArrowClockwise} onAction={revalidate} />}
-              <Action title="Abrir Preferências" icon={Icon.Gear} onAction={openExtensionPreferences} />
+              {unauthorized ? null : <Action title="Try Again" icon={Icon.ArrowClockwise} onAction={revalidate} />}
+              <Action title="Open Preferences" icon={Icon.Gear} onAction={openExtensionPreferences} />
             </ActionPanel>
           }
         />
       ) : (
         <List.EmptyView
-          title={search ? "Nada encontrado" : "Nenhuma nota ainda"}
+          title={search ? "No results" : "No notes yet"}
           actions={
             <ActionPanel>
-              <Action.Push title="Nova Nota" icon={Icon.Plus} target={<CreateNoteForm onCreated={revalidate} />} />
+              <Action.Push title="New Note" icon={Icon.Plus} target={<CreateNoteForm onCreated={revalidate} />} />
             </ActionPanel>
           }
         />
@@ -96,11 +96,11 @@ export function NotesList({
       {data?.map((note) => (
         <List.Item
           key={note.id}
-          title={note.title || "Sem título"}
+          title={note.title || "Untitled"}
           icon={note.subpages > 0 ? Icon.Folder : Icon.Document}
           detail={
             <List.Item.Detail
-              markdown={note.body || "_(vazia)_"}
+              markdown={note.body || "_(empty)_"}
               metadata={
                 <List.Item.Detail.Metadata>
                   {note.tags.length > 0 && (
@@ -110,11 +110,8 @@ export function NotesList({
                       ))}
                     </List.Item.Detail.Metadata.TagList>
                   )}
-                  <List.Item.Detail.Metadata.Label title="Autor" text={note.author} />
-                  <List.Item.Detail.Metadata.Label
-                    title="Atualizada"
-                    text={new Date(note.updated_at).toLocaleString()}
-                  />
+                  <List.Item.Detail.Metadata.Label title="Author" text={note.author} />
+                  <List.Item.Detail.Metadata.Label title="Updated" text={new Date(note.updated_at).toLocaleString()} />
                 </List.Item.Detail.Metadata>
               }
             />
@@ -122,23 +119,23 @@ export function NotesList({
           actions={
             <ActionPanel>
               <ActionPanel.Section>
-                <Action.OpenInBrowser title="Abrir No Navegador" url={noteUrl(note.id)} />
+                <Action.OpenInBrowser title="Open in Browser" url={noteUrl(note.id)} />
                 <Action.Push
-                  title="Editar"
+                  title="Edit"
                   icon={Icon.Pencil}
                   shortcut={Keyboard.Shortcut.Common.Edit}
                   target={<EditNoteForm note={note} onSaved={revalidate} />}
                 />
-                <Action.CopyToClipboard title="Copiar Corpo" content={note.body} />
+                <Action.CopyToClipboard title="Copy Body" content={note.body} />
                 <Action.CopyToClipboard
-                  title="Copiar Link"
+                  title="Copy Link"
                   content={noteUrl(note.id)}
                   shortcut={Keyboard.Shortcut.Common.Copy}
                 />
               </ActionPanel.Section>
               <ActionPanel.Section>
                 <Action.Push
-                  title="Renomear"
+                  title="Rename"
                   icon={Icon.Text}
                   shortcut={{
                     macOS: { modifiers: ["cmd", "shift"], key: "e" },
@@ -147,13 +144,13 @@ export function NotesList({
                   target={<RenameForm note={note} onRenamed={revalidate} />}
                 />
                 <Action.Push
-                  title="Nova Nota"
+                  title="New Note"
                   icon={Icon.Plus}
                   shortcut={Keyboard.Shortcut.Common.New}
                   target={<CreateNoteForm onCreated={revalidate} />}
                 />
                 <Action
-                  title="Apagar"
+                  title="Delete"
                   icon={Icon.Trash}
                   style={Action.Style.Destructive}
                   shortcut={Keyboard.Shortcut.Common.Remove}
@@ -162,7 +159,7 @@ export function NotesList({
               </ActionPanel.Section>
               <ActionPanel.Section>
                 <Action
-                  title="Recarregar"
+                  title="Reload"
                   icon={Icon.ArrowClockwise}
                   shortcut={Keyboard.Shortcut.Common.Refresh}
                   onAction={revalidate}
@@ -181,11 +178,11 @@ function RenameForm({ note, onRenamed }: { note: Note; onRenamed: () => void }) 
 
   async function submit({ title }: { title: string }) {
     if (title.trim() === note.title) return pop();
-    const toast = await showToast({ style: Toast.Style.Animated, title: "Renomeando…" });
+    const toast = await showToast({ style: Toast.Style.Animated, title: "Renaming…" });
     try {
       const renamed = await renameNote(note, title.trim());
       toast.style = Toast.Style.Success;
-      toast.title = "Nota renomeada";
+      toast.title = "Note renamed";
       await offerLinkUpdate(renamed, note.title);
       onRenamed();
       pop();
@@ -196,14 +193,14 @@ function RenameForm({ note, onRenamed }: { note: Note; onRenamed: () => void }) 
 
   return (
     <Form
-      navigationTitle="Renomear nota"
+      navigationTitle="Rename Note"
       actions={
         <ActionPanel>
-          <Action.SubmitForm title="Renomear" onSubmit={submit} />
+          <Action.SubmitForm title="Rename" onSubmit={submit} />
         </ActionPanel>
       }
     >
-      <Form.TextField id="title" title="Título" defaultValue={note.title} autoFocus />
+      <Form.TextField id="title" title="Title" defaultValue={note.title} autoFocus />
     </Form>
   );
 }

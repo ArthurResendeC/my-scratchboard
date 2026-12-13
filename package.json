@@ -15,32 +15,32 @@
   "license": "MIT",
   "commands": [
     {
-      "name": "buscar-notas",
-      "title": "Buscar Notas",
-      "description": "Lista e busca notas; abre, renomeia ou apaga.",
+      "name": "search-notes",
+      "title": "Search Notes",
+      "description": "List and search notes; open, rename, or delete them.",
       "mode": "view"
     },
     {
-      "name": "criar-nota",
-      "title": "Criar Nota",
-      "description": "Cria uma nota com título, corpo e tags.",
+      "name": "create-note",
+      "title": "Create Note",
+      "description": "Create a note with a title, body, and tags.",
       "mode": "view"
     },
     {
-      "name": "buscas-salvas",
-      "title": "Buscas Salvas",
-      "description": "Abre as buscas salvas (views) do scratchpad.",
+      "name": "saved-searches",
+      "title": "Saved Searches",
+      "description": "Open the scratchpad's saved searches (views).",
       "mode": "view"
     },
     {
-      "name": "adicionar-rapido",
-      "title": "Adicionar Rápido",
-      "description": "Cria uma nota direto da barra do Raycast.",
+      "name": "quick-add",
+      "title": "Quick Add",
+      "description": "Create a note straight from the Raycast search bar.",
       "mode": "no-view",
       "arguments": [
         {
-          "name": "texto",
-          "placeholder": "Texto da nota",
+          "name": "text",
+          "placeholder": "Note text",
           "type": "text",
           "required": true
         }
@@ -50,8 +50,8 @@
   "preferences": [
     {
       "name": "url",
-      "title": "URL do scratchpad",
-      "description": "Onde o servidor responde; troque por http://127.0.0.1:7777 para usar o local",
+      "title": "Scratchpad URL",
+      "description": "Where the server responds; change to http://127.0.0.1:7777 to use a local server",
       "type": "textfield",
       "required": true,
       "default": "https://scratchpad.arthur-resende.com.br"
@@ -59,7 +59,7 @@
     {
       "name": "token",
       "title": "Token",
-      "description": "O PAD_TOKEN do servidor (obrigatório quando ele é público)",
+      "description": "The server's PAD_TOKEN (required when the server is public)",
       "type": "password",
       "required": false
     }

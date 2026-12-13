@@ -9,19 +9,22 @@ export async function offerLinkUpdate(renamed: Note, from: string) {
   if (affected.length === 0) return;
   const titles = affected
     .slice(0, 5)
-    .map((n) => `• ${n.title || "Sem título"}`)
+    .map((n) => `• ${n.title || "Untitled"}`)
     .join("\n");
-  const more = affected.length > 5 ? `\n…e mais ${affected.length - 5}` : "";
+  const more = affected.length > 5 ? `\n…and ${affected.length - 5} more` : "";
   const confirmed = await confirmAlert({
-    title: `Atualizar ${affected.length} ${affected.length === 1 ? "link" : "links"}?`,
-    message: `Estas notas apontam para [[${from}]]:\n${titles}${more}`,
-    primaryAction: { title: "Atualizar Links" },
-    dismissAction: { title: "Deixar Como Está", style: Alert.ActionStyle.Cancel },
+    title: `Update ${affected.length} ${affected.length === 1 ? "link" : "links"}?`,
+    message: `These notes link to [[${from}]]:\n${titles}${more}`,
+    primaryAction: { title: "Update Links" },
+    dismissAction: { title: "Keep as Is", style: Alert.ActionStyle.Cancel },
   });
   if (!confirmed) return;
   try {
     const changed = await renameLinks(renamed, from);
-    await showToast({ style: Toast.Style.Success, title: `${changed.length} links atualizados` });
+    await showToast({
+      style: Toast.Style.Success,
+      title: `${changed.length} ${changed.length === 1 ? "link" : "links"} updated`,
+    });
   } catch (error) {
     await showToast({ style: Toast.Style.Failure, ...describeError(error) });
   }
@@ -39,14 +42,14 @@ export function EditNoteForm({ note, onSaved }: { note: Note; onSaved: () => voi
     initialValues: { title: note.title, body: note.body, tags: note.tags },
     async onSubmit(values) {
       if (!values.title.trim() && !values.body.trim()) {
-        await showToast({ style: Toast.Style.Failure, title: "Escreva um título ou um corpo" });
+        await showToast({ style: Toast.Style.Failure, title: "Enter a title or a body" });
         return false;
       }
-      const toast = await showToast({ style: Toast.Style.Animated, title: "Salvando…" });
+      const toast = await showToast({ style: Toast.Style.Animated, title: "Saving…" });
       try {
         const saved = await updateNote(note, { title: values.title.trim(), body: values.body, tags: values.tags });
         toast.style = Toast.Style.Success;
-        toast.title = "Nota salva";
+        toast.title = "Note saved";
         await offerLinkUpdate(saved, note.title);
         onSaved();
         pop();
@@ -59,15 +62,15 @@ export function EditNoteForm({ note, onSaved }: { note: Note; onSaved: () => voi
 
   return (
     <Form
-      navigationTitle="Editar nota"
+      navigationTitle="Edit Note"
       actions={
         <ActionPanel>
-          <Action.SubmitForm title="Salvar" onSubmit={handleSubmit} />
+          <Action.SubmitForm title="Save" onSubmit={handleSubmit} />
         </ActionPanel>
       }
     >
-      <Form.TextField title="Título" {...itemProps.title} />
-      <Form.TextArea title="Corpo" enableMarkdown {...itemProps.body} />
+      <Form.TextField title="Title" {...itemProps.title} />
+      <Form.TextArea title="Body" enableMarkdown {...itemProps.body} />
       <Form.TagPicker title="Tags" {...itemProps.tags}>
         {choices.map((tag) => (
           <Form.TagPicker.Item key={tag} value={tag} title={tag} />
