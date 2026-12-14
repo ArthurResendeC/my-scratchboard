@@ -114,3 +114,13 @@ export type View = { id: string; name: string; query: string; layout: string | n
 export const listViews = () => request<View[]>("/api/views");
 
 export const viewUrl = (view: View) => `${baseUrl()}/notes?view=${encodeURIComponent(view.name)}`;
+
+export type Share = { note_id: string; token: string; url: string; created_at: string };
+
+// One link per note: sharing again answers the same one, so this is safe to retry.
+export const shareNote = (id: string) =>
+  request<{ share: Share }>(`/api/notes/${encodeURIComponent(id)}/share`, { method: "POST" }).then((r) => r.share);
+
+// Succeeds when the note has no link.
+export const unshareNote = (id: string) =>
+  request<void>(`/api/notes/${encodeURIComponent(id)}/share`, { method: "DELETE" });

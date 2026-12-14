@@ -2,6 +2,7 @@ import {
   Action,
   ActionPanel,
   Alert,
+  Clipboard,
   confirmAlert,
   Form,
   Icon,
@@ -14,7 +15,18 @@ import {
 } from "@raycast/api";
 import { usePromise } from "@raycast/utils";
 import { useState } from "react";
-import { deleteNote, describeError, listNotes, Note, noteUrl, renameNote, restoreNote, ScratchpadError } from "./api";
+import {
+  deleteNote,
+  describeError,
+  listNotes,
+  Note,
+  noteUrl,
+  renameNote,
+  restoreNote,
+  ScratchpadError,
+  shareNote,
+  unshareNote,
+} from "./api";
 import { CreateNoteForm } from "./create-note";
 import { EditNoteForm, offerLinkUpdate } from "./edit-note";
 
@@ -51,6 +63,30 @@ export function NotesList({
           await restoreNote(note.id);
           await showToast({ style: Toast.Style.Success, title: "Note restored" });
           revalidate();
+        },
+      };
+    } catch (e) {
+      Object.assign(toast, { style: Toast.Style.Failure, ...describeError(e) });
+    }
+  }
+
+  async function share(note: Note) {
+    const toast = await showToast({ style: Toast.Style.Animated, title: "Creating share link…" });
+    try {
+      const { url } = await shareNote(note.id);
+      await Clipboard.copy(url);
+      toast.style = Toast.Style.Success;
+      toast.title = "Share link copied";
+      toast.message = url;
+      toast.primaryAction = {
+        title: "Stop Sharing",
+        onAction: async () => {
+          try {
+            await unshareNote(note.id);
+            await showToast({ style: Toast.Style.Success, title: "Stopped sharing" });
+          } catch (e) {
+            await showToast({ style: Toast.Style.Failure, ...describeError(e) });
+          }
         },
       };
     } catch (e) {
@@ -131,6 +167,15 @@ export function NotesList({
                   title="Copy Link"
                   content={noteUrl(note.id)}
                   shortcut={Keyboard.Shortcut.Common.Copy}
+                />
+                <Action
+                  title="Copy Share Link"
+                  icon={Icon.Globe}
+                  shortcut={{
+                    macOS: { modifiers: ["cmd", "shift"], key: "l" },
+                    Windows: { modifiers: ["ctrl", "shift"], key: "l" },
+                  }}
+                  onAction={() => share(note)}
                 />
               </ActionPanel.Section>
               <ActionPanel.Section>
