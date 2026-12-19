@@ -50,7 +50,7 @@
   "widgets": [
     {
       "name": "notes",
-      "title": "Scratchpad",
+      "title": "Scratchboard Widget",
       "description": "Your latest, pinned or tagged notes, each with a preview.",
       "interval": "15m",
       "preferences": [

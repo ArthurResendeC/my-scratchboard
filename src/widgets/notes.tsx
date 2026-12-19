@@ -56,11 +56,10 @@ function emptyState(source: Source, tag: string, error: unknown): Widget.EmptySt
   return { title: "No notes yet" };
 }
 
-// A note's own actions: the first runs on clicking it. `onUnpin` only when the widget shows the pins.
+// A note's own actions: the first, opening it in Raycast, runs on clicking it. `onUnpin` only when the widget shows the pins.
 function NoteActions({ note, onUnpin }: { note: Note; onUnpin?: (note: Note) => void }) {
   return (
     <>
-      <Action.OpenInBrowser title="Open in Browser" url={noteUrl(note.id)} />
       <Action
         title="Open in Raycast"
         icon={Icon.AppWindowSidebarLeft}
@@ -68,6 +67,7 @@ function NoteActions({ note, onUnpin }: { note: Note; onUnpin?: (note: Note) => 
           launchCommand({ name: "search-notes", type: LaunchType.UserInitiated, context: { noteId: note.id } })
         }
       />
+      <Action.OpenInBrowser title="Open in Browser" url={noteUrl(note.id)} />
       <Action.CopyToClipboard title="Copy Link" content={noteUrl(note.id)} />
       <Action.CopyToClipboard title="Copy ID" content={note.id} />
       {onUnpin && <Action title="Unpin" icon={Icon.PinDisabled} onAction={() => onUnpin(note)} />}
