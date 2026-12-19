@@ -85,6 +85,11 @@ export const restoreNote = (id: string) =>
 // The pinned notes, in the order they were pinned.
 export const listPins = () => request<Note[]>("/api/pins");
 
+// Both idempotent. Pinning past the server's limit answers 409 pinLimit, whose message says to unpin one first.
+export const pinNote = (id: string) => request<void>(`/api/pins/${encodeURIComponent(id)}`, { method: "PUT" });
+
+export const unpinNote = (id: string) => request<void>(`/api/pins/${encodeURIComponent(id)}`, { method: "DELETE" });
+
 export const listTags = () => request<{ tag: string; count: number }[]>("/api/tags");
 
 export function describeError(error: unknown): { title: string; message?: string } {

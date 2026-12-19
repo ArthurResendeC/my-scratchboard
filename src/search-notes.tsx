@@ -19,12 +19,15 @@ import {
   deleteNote,
   describeError,
   listNotes,
+  listPins,
   Note,
   noteUrl,
+  pinNote,
   renameNote,
   restoreNote,
   ScratchpadError,
   shareNote,
+  unpinNote,
   unshareNote,
 } from "./api";
 import { CreateNoteForm } from "./create-note";
@@ -42,6 +45,25 @@ export function NotesList({
   const { data, isLoading, error, revalidate, mutate } = usePromise(listNotes, [search], {
     failureToastOptions: { title: "Could not list notes" },
   });
+
+  // The pins are another list: a failure to read them only hides the pin state, so no toast of its own.
+  const { data: pins, mutate: mutatePins } = usePromise(listPins, [], { onError: () => {} });
+  const pinned = new Set((pins ?? []).map((n) => n.id));
+
+  async function togglePin(note: Note) {
+    const pin = !pinned.has(note.id);
+    const toast = await showToast({ style: Toast.Style.Animated, title: pin ? "Pinning…" : "Unpinning…" });
+    try {
+      await mutatePins(pin ? pinNote(note.id) : unpinNote(note.id), {
+        optimisticUpdate: (current) =>
+          pin ? [...(current ?? []), note] : (current ?? []).filter((n) => n.id !== note.id),
+      });
+      toast.style = Toast.Style.Success;
+      toast.title = pin ? "Note pinned" : "Note unpinned";
+    } catch (e) {
+      Object.assign(toast, { style: Toast.Style.Failure, ...describeError(e) });
+    }
+  }
 
   async function remove(note: Note) {
     const confirmed = await confirmAlert({
@@ -134,6 +156,7 @@ export function NotesList({
           key={note.id}
           title={note.title || "Untitled"}
           icon={note.subpages > 0 ? Icon.Folder : Icon.Document}
+          accessories={pinned.has(note.id) ? [{ icon: Icon.Pin, tooltip: "Pinned" }] : undefined}
           detail={
             <List.Item.Detail
               markdown={note.body || "_(empty)_"}
@@ -190,6 +213,12 @@ export function NotesList({
                 </ActionPanel.Submenu>
               </ActionPanel.Section>
               <ActionPanel.Section>
+                <Action
+                  title={pinned.has(note.id) ? "Unpin" : "Pin"}
+                  icon={pinned.has(note.id) ? Icon.PinDisabled : Icon.Pin}
+                  shortcut={Keyboard.Shortcut.Common.Pin}
+                  onAction={() => togglePin(note)}
+                />
                 <Action.Push
                   title="Rename"
                   icon={Icon.Text}
