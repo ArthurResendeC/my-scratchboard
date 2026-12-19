@@ -130,7 +130,8 @@ export const shareNote = (id: string) =>
 export const unshareNote = (id: string) =>
   request<void>(`/api/notes/${encodeURIComponent(id)}/share`, { method: "DELETE" });
 
-// The body as one line of plain text, for a widget or a subtitle: the API's list has no preview of its own.
+// The body as one line of plain text, its lines joined by " · ", for a widget or a subtitle: the API's list has no
+// preview of its own.
 // Drops fenced blocks, tables, rules and a first heading that repeats the title; keeps the words of links.
 export function notePreview(body: string, maxLength = 140, title?: string): string {
   const words: string[] = [];
@@ -155,8 +156,8 @@ export function notePreview(body: string, maxLength = 140, title?: string): stri
       .trim();
     if (!line || (words.length === 0 && title !== undefined && line === title.trim())) continue;
     words.push(line);
-    if (words.join(" ").length >= maxLength) break;
+    if (words.join(" · ").length >= maxLength) break;
   }
-  const text = words.join(" ").replace(/\s+/g, " ");
+  const text = words.join(" · ").replace(/\s+/g, " ");
   return text.length > maxLength ? `${text.slice(0, maxLength - 1).trimEnd()}…` : text;
 }
