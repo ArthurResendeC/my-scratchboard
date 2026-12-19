@@ -55,6 +55,22 @@ export default function Notes() {
   const { data, isLoading, error } = useCachedPromise(loadNotes, [source, tag, count], { onError: () => {} });
   const notes = data ?? [];
 
+  // One note: a status card, whose title and text under it use the card's height, where a row would take one line.
+  if (count === 1) {
+    const note = notes[0];
+    if (!note) return <Widget.Status isLoading={isLoading} {...emptyState(source, tag, error)} />;
+    const { done, total } = note.progress ?? { done: 0, total: 0 };
+    const meta = [ago(note.updated_at), ...(total > 0 ? [`${done}/${total} done`] : [])].join(" · ");
+    const preview = notePreview(note.body, 280, note.title);
+    return (
+      <Widget.Status
+        isLoading={isLoading}
+        title={note.title || "Untitled"}
+        subtitle={preview ? `${meta} · ${preview}` : meta}
+      />
+    );
+  }
+
   return (
     <Widget.List layout="rows" isLoading={isLoading}>
       {notes.length === 0 && <Widget.EmptyState {...emptyState(source, tag, error)} />}
