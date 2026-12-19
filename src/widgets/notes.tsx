@@ -1,6 +1,15 @@
-import { getPreferenceValues, Icon, Widget } from "@raycast/api";
+import {
+  Action,
+  ActionPanel,
+  getPreferenceValues,
+  Icon,
+  launchCommand,
+  LaunchType,
+  openExtensionPreferences,
+  Widget,
+} from "@raycast/api";
 import { useCachedPromise } from "@raycast/utils";
-import { describeError, listNotes, listPins, Note, notePreview, ScratchpadError } from "../api";
+import { describeError, listNotes, listPins, Note, notePreview, noteUrl, ScratchpadError } from "../api";
 
 type Source = "recent" | "pinned" | "tag";
 
@@ -33,7 +42,7 @@ function accessories(note: Note): Widget.Accessory[] {
 
 // What the card says when it has no notes to show: an error only matters when there is no cached list to fall back on.
 function emptyState(source: Source, tag: string, error: unknown): Widget.EmptyState.Props {
-  if (error instanceof ScratchpadError && error.status === 401)
+  if (needsToken(error))
     return { title: "Invalid or missing token", subtitle: "Set the token in the extension's preferences" };
   if (error) {
     const { title, message } = describeError(error);
@@ -45,6 +54,37 @@ function emptyState(source: Source, tag: string, error: unknown): Widget.EmptySt
   return { title: "No notes yet" };
 }
 
+// A note's own actions: the first runs on clicking it.
+function NoteActions({ note }: { note: Note }) {
+  return (
+    <>
+      <Action.OpenInBrowser title="Open in Browser" url={noteUrl(note.id)} />
+      <Action.CopyToClipboard title="Copy Link" content={noteUrl(note.id)} />
+      <Action.CopyToClipboard title="Copy ID" content={note.id} />
+    </>
+  );
+}
+
+// Push isn't allowed in a widget: these open the extension's commands instead.
+function CardActions() {
+  return (
+    <ActionPanel.Section>
+      <Action
+        title="New Note"
+        icon={Icon.Plus}
+        onAction={() => launchCommand({ name: "create-note", type: LaunchType.UserInitiated })}
+      />
+      <Action
+        title="Search Notes"
+        icon={Icon.MagnifyingGlass}
+        onAction={() => launchCommand({ name: "search-notes", type: LaunchType.UserInitiated })}
+      />
+    </ActionPanel.Section>
+  );
+}
+
+const needsToken = (error: unknown) => error instanceof ScratchpadError && error.status === 401;
+
 export default function Notes() {
   const prefs = getPreferenceValues<Preferences.Widgets.Notes>();
   const source: Source = prefs.source ?? "recent";
@@ -55,10 +95,20 @@ export default function Notes() {
   const { data, isLoading, error } = useCachedPromise(loadNotes, [source, tag, count], { onError: () => {} });
   const notes = data ?? [];
 
+  // With a bad token, the card's first action fixes it.
+  const cardActions = (
+    <ActionPanel>
+      {needsToken(error) && (
+        <Action title="Open Extension Preferences" icon={Icon.Gear} onAction={openExtensionPreferences} />
+      )}
+      <CardActions />
+    </ActionPanel>
+  );
+
   // One note: a status card, whose title and text under it use the card's height, where a row would take one line.
   if (count === 1) {
     const note = notes[0];
-    if (!note) return <Widget.Status isLoading={isLoading} {...emptyState(source, tag, error)} />;
+    if (!note) return <Widget.Status isLoading={isLoading} actions={cardActions} {...emptyState(source, tag, error)} />;
     const { done, total } = note.progress ?? { done: 0, total: 0 };
     const meta = [ago(note.updated_at), ...(total > 0 ? [`${done}/${total} done`] : [])].join(" · ");
     const preview = notePreview(note.body, 280, note.title);
@@ -67,12 +117,18 @@ export default function Notes() {
         isLoading={isLoading}
         title={note.title || "Untitled"}
         subtitle={preview ? `${meta} · ${preview}` : meta}
+        actions={
+          <ActionPanel>
+            <NoteActions note={note} />
+            <CardActions />
+          </ActionPanel>
+        }
       />
     );
   }
 
   return (
-    <Widget.List layout="rows" isLoading={isLoading}>
+    <Widget.List layout="rows" isLoading={isLoading} actions={cardActions}>
       {notes.length === 0 && <Widget.EmptyState {...emptyState(source, tag, error)} />}
       {notes.map((note) => (
         <Widget.List.Item
@@ -82,6 +138,11 @@ export default function Notes() {
           title={note.title || "Untitled"}
           subtitle={notePreview(note.body, 140, note.title)}
           accessories={accessories(note)}
+          actions={
+            <ActionPanel>
+              <NoteActions note={note} />
+            </ActionPanel>
+          }
         />
       ))}
     </Widget.List>
