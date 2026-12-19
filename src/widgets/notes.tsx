@@ -6,10 +6,12 @@ import {
   launchCommand,
   LaunchType,
   openExtensionPreferences,
+  showToast,
+  Toast,
   Widget,
 } from "@raycast/api";
 import { useCachedPromise } from "@raycast/utils";
-import { describeError, listNotes, listPins, Note, notePreview, noteUrl, ScratchpadError } from "../api";
+import { describeError, listNotes, listPins, Note, notePreview, noteUrl, ScratchpadError, unpinNote } from "../api";
 
 type Source = "recent" | "pinned" | "tag";
 
@@ -54,13 +56,14 @@ function emptyState(source: Source, tag: string, error: unknown): Widget.EmptySt
   return { title: "No notes yet" };
 }
 
-// A note's own actions: the first runs on clicking it.
-function NoteActions({ note }: { note: Note }) {
+// A note's own actions: the first runs on clicking it. `onUnpin` only when the widget shows the pins.
+function NoteActions({ note, onUnpin }: { note: Note; onUnpin?: (note: Note) => void }) {
   return (
     <>
       <Action.OpenInBrowser title="Open in Browser" url={noteUrl(note.id)} />
       <Action.CopyToClipboard title="Copy Link" content={noteUrl(note.id)} />
       <Action.CopyToClipboard title="Copy ID" content={note.id} />
+      {onUnpin && <Action title="Unpin" icon={Icon.PinDisabled} onAction={() => onUnpin(note)} />}
     </>
   );
 }
@@ -92,8 +95,20 @@ export default function Notes() {
   const count = Number(prefs.count) || 4;
 
   // A widget can't show a toast during a refresh: errors go to the empty state instead.
-  const { data, isLoading, error } = useCachedPromise(loadNotes, [source, tag, count], { onError: () => {} });
+  const { data, isLoading, error, mutate } = useCachedPromise(loadNotes, [source, tag, count], { onError: () => {} });
   const notes = data ?? [];
+
+  // The note leaves the card at once, and comes back if the server refuses; the refetch brings the next pin in.
+  async function unpin(note: Note) {
+    try {
+      await mutate(unpinNote(note.id), {
+        optimisticUpdate: (current) => (current ?? []).filter((n) => n.id !== note.id),
+      });
+    } catch (e) {
+      await showToast({ style: Toast.Style.Failure, ...describeError(e) });
+    }
+  }
+  const onUnpin = source === "pinned" ? unpin : undefined;
 
   // With a bad token, the card's first action fixes it.
   const cardActions = (
@@ -119,7 +134,7 @@ export default function Notes() {
         subtitle={preview ? `${meta} · ${preview}` : meta}
         actions={
           <ActionPanel>
-            <NoteActions note={note} />
+            <NoteActions note={note} onUnpin={onUnpin} />
             <CardActions />
           </ActionPanel>
         }
@@ -140,7 +155,7 @@ export default function Notes() {
           accessories={accessories(note)}
           actions={
             <ActionPanel>
-              <NoteActions note={note} />
+              <NoteActions note={note} onUnpin={onUnpin} />
             </ActionPanel>
           }
         />
