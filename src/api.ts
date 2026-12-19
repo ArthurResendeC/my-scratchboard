@@ -9,6 +9,8 @@ export type Note = {
   author: string;
   created_at: string;
   updated_at: string;
+  /** The body's checkboxes, done of total; derived by the server on every read. */
+  progress: { done: number; total: number };
   parent_id: string | null;
   subpages: number;
 };
@@ -80,6 +82,9 @@ export const deleteNote = (note: Note) =>
 export const restoreNote = (id: string) =>
   request<Note>(`/api/notes/${encodeURIComponent(id)}/restore`, { method: "POST" });
 
+// The pinned notes, in the order they were pinned.
+export const listPins = () => request<Note[]>("/api/pins");
+
 export const listTags = () => request<{ tag: string; count: number }[]>("/api/tags");
 
 export function describeError(error: unknown): { title: string; message?: string } {
@@ -124,3 +129,34 @@ export const shareNote = (id: string) =>
 // Succeeds when the note has no link.
 export const unshareNote = (id: string) =>
   request<void>(`/api/notes/${encodeURIComponent(id)}/share`, { method: "DELETE" });
+
+// The body as one line of plain text, for a widget or a subtitle: the API's list has no preview of its own.
+// Drops fenced blocks, tables, rules and a first heading that repeats the title; keeps the words of links.
+export function notePreview(body: string, maxLength = 140, title?: string): string {
+  const words: string[] = [];
+  let fenced = false;
+  for (const raw of body.split(/\r?\n/)) {
+    if (/^\s*(```|~~~)/.test(raw)) {
+      fenced = !fenced;
+      continue;
+    }
+    if (fenced || /^\s*\|/.test(raw) || /^\s*([-*_])(\s*\1){2,}\s*$/.test(raw)) continue;
+    const line = raw
+      .replace(/<!--.*?-->/g, "")
+      .replace(/^\s*#{1,6}\s+/, "")
+      .replace(/^\s*>\s?/, "")
+      .replace(/^\s*(?:[-*+]|\d+[.)])\s+/, "")
+      .replace(/^\[[ xX]\]\s+/, "")
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+      .replace(/\[\[(?:[^\]|]*\|)?([^\]]+)\]\]/g, "$1")
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+      .replace(/(\*\*|__|~~|`)(.+?)\1/g, "$2")
+      .replace(/(^|\W)[*_](\S(?:.*?\S)?)[*_](?=\W|$)/g, "$1$2")
+      .trim();
+    if (!line || (words.length === 0 && title !== undefined && line === title.trim())) continue;
+    words.push(line);
+    if (words.join(" ").length >= maxLength) break;
+  }
+  const text = words.join(" ").replace(/\s+/g, " ");
+  return text.length > maxLength ? `${text.slice(0, maxLength - 1).trimEnd()}…` : text;
+}
