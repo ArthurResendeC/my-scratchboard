@@ -47,6 +47,71 @@
       ]
     }
   ],
+  "widgets": [
+    {
+      "name": "notes",
+      "title": "Scratchboard Widget",
+      "description": "Your latest, pinned or tagged notes, each with a preview.",
+      "interval": "15m",
+      "preferences": [
+        {
+          "name": "source",
+          "title": "Show",
+          "description": "Which notes the widget shows",
+          "type": "dropdown",
+          "required": false,
+          "default": "recent",
+          "data": [
+            {
+              "title": "Most Recent",
+              "value": "recent"
+            },
+            {
+              "title": "Pinned",
+              "value": "pinned"
+            },
+            {
+              "title": "Tagged",
+              "value": "tag"
+            }
+          ]
+        },
+        {
+          "name": "tag",
+          "title": "Tag",
+          "description": "The tag to show when Show is Tagged, without the #",
+          "type": "textfield",
+          "required": false
+        },
+        {
+          "name": "count",
+          "title": "Notes",
+          "description": "How many notes the widget shows",
+          "type": "dropdown",
+          "required": false,
+          "default": "4",
+          "data": [
+            {
+              "title": "1 note",
+              "value": "1"
+            },
+            {
+              "title": "4 notes",
+              "value": "4"
+            },
+            {
+              "title": "8 notes",
+              "value": "8"
+            },
+            {
+              "title": "12 notes",
+              "value": "12"
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "preferences": [
     {
       "name": "url",
