@@ -7,6 +7,7 @@ import {
   Form,
   Icon,
   Keyboard,
+  LaunchProps,
   List,
   openExtensionPreferences,
   showToast,
@@ -18,6 +19,7 @@ import { useState } from "react";
 import {
   deleteNote,
   describeError,
+  getNote,
   listNotes,
   listPins,
   Note,
@@ -34,17 +36,39 @@ import { CreateNoteForm } from "./create-note";
 import { EditNoteForm, offerLinkUpdate } from "./edit-note";
 
 // `initialSearch` from a saved view: the list opens on its search, still editable.
+// `focusNoteId` from the widget's "Open in Raycast": that note comes first, so it's selected, until the search changes.
 export function NotesList({
   initialSearch = "",
   navigationTitle,
+  focusNoteId,
 }: {
   initialSearch?: string;
   navigationTitle?: string;
+  focusNoteId?: string;
 }) {
   const [search, setSearch] = useState(initialSearch);
-  const { data, isLoading, error, revalidate, mutate } = usePromise(listNotes, [search], {
+  const {
+    data: listed,
+    isLoading,
+    error,
+    revalidate,
+    mutate,
+  } = usePromise(listNotes, [search], {
     failureToastOptions: { title: "Could not list notes" },
   });
+  const { data: focused, isLoading: isLoadingFocused } = usePromise(
+    async (id: string | undefined) => (id ? getNote(id) : undefined),
+    [focusNoteId],
+    { failureToastOptions: { title: "Could not open the note" } },
+  );
+  // Deleting it drops it from the top too: it comes from its own fetch, which the delete doesn't touch.
+  const [focusDismissed, setFocusDismissed] = useState(false);
+  // The listed copy is the fresher one after an edit, since the list is what reloads.
+  const top =
+    focused && !focusDismissed && search === initialSearch
+      ? (listed?.find((n) => n.id === focused.id) ?? focused)
+      : undefined;
+  const data = top ? [top, ...(listed ?? []).filter((n) => n.id !== top.id)] : listed;
 
   // The pins are another list: a failure to read them only hides the pin state, so no toast of its own.
   const { data: pins, mutate: mutatePins } = usePromise(listPins, [], { onError: () => {} });
@@ -73,6 +97,8 @@ export function NotesList({
     });
     if (!confirmed) return;
     const toast = await showToast({ style: Toast.Style.Animated, title: "Deleting…" });
+    const wasFocused = note.id === focused?.id;
+    if (wasFocused) setFocusDismissed(true);
     try {
       await mutate(deleteNote(note), {
         optimisticUpdate: (notes) => (notes ?? []).filter((n) => n.id !== note.id),
@@ -88,6 +114,7 @@ export function NotesList({
         },
       };
     } catch (e) {
+      if (wasFocused) setFocusDismissed(false);
       Object.assign(toast, { style: Toast.Style.Failure, ...describeError(e) });
     }
   }
@@ -121,7 +148,7 @@ export function NotesList({
   return (
     <List
       navigationTitle={navigationTitle}
-      isLoading={isLoading}
+      isLoading={isLoading || isLoadingFocused}
       isShowingDetail={(data?.length ?? 0) > 0}
       filtering={false}
       throttle
@@ -290,6 +317,7 @@ function RenameForm({ note, onRenamed }: { note: Note; onRenamed: () => void }) 
   );
 }
 
-export default function Command() {
-  return <NotesList />;
+// The widget launches this with `{ noteId }` to open one note here instead of in the browser.
+export default function Command({ launchContext }: LaunchProps<{ launchContext: { noteId?: string } }>) {
+  return <NotesList focusNoteId={launchContext?.noteId} />;
 }

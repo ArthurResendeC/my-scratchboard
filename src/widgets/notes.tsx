@@ -61,6 +61,13 @@ function NoteActions({ note, onUnpin }: { note: Note; onUnpin?: (note: Note) => 
   return (
     <>
       <Action.OpenInBrowser title="Open in Browser" url={noteUrl(note.id)} />
+      <Action
+        title="Open in Raycast"
+        icon={Icon.AppWindowSidebarLeft}
+        onAction={() =>
+          launchCommand({ name: "search-notes", type: LaunchType.UserInitiated, context: { noteId: note.id } })
+        }
+      />
       <Action.CopyToClipboard title="Copy Link" content={noteUrl(note.id)} />
       <Action.CopyToClipboard title="Copy ID" content={note.id} />
       {onUnpin && <Action title="Unpin" icon={Icon.PinDisabled} onAction={() => onUnpin(note)} />}

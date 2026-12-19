@@ -62,6 +62,8 @@ export function listNotes(q: string, limit = 100) {
   return request<Note[]>(`/api/notes?${params}`);
 }
 
+export const getNote = (id: string) => request<Note>(`/api/notes/${encodeURIComponent(id)}`);
+
 export const createNote = (input: NoteInput) =>
   request<Note>("/api/notes", { method: "POST", body: JSON.stringify(input) });
 
