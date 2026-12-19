@@ -177,6 +177,17 @@ export function NotesList({
                   }}
                   onAction={() => share(note)}
                 />
+                <ActionPanel.Submenu
+                  title="Copy ID or Title"
+                  icon={Icon.Clipboard}
+                  shortcut={{
+                    macOS: { modifiers: ["cmd", "shift"], key: "i" },
+                    Windows: { modifiers: ["ctrl", "shift"], key: "i" },
+                  }}
+                >
+                  <Action.CopyToClipboard title="Copy ID" content={note.id} />
+                  <Action.CopyToClipboard title="Copy Title" content={note.title || "Untitled"} />
+                </ActionPanel.Submenu>
               </ActionPanel.Section>
               <ActionPanel.Section>
                 <Action.Push
